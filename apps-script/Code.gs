@@ -23,7 +23,7 @@ var KONFIG = {
   FOLDER_APP: 'MYDISIPLIN26-302733627-26-04-26-3',
   FOLDER_GAMBAR: 'LAPORAN_Images',
   FOLDER_PDF: 'DISIPLINREPORT2026',
-  PAUTAN_APLIKASI: 'https://hapsmkbii.github.io/mydisiplin/',
+  PAUTAN_APLIKASI: 'https://cikguhap.github.io/mydisiplin/',
   PEMISAH: ' , ',                    // pemisah senarai yang digunakan AppSheet
   ADMIN_AWAL: ['HENRY ABLE PADTONG'], // dijadikan ADMIN semasa "Isi pengguna"
   // Templat Google Docs yang sama digunakan oleh bot AppSheet (JANA LAPORAN). Kosongkan untuk guna templat HTML ringkas.
