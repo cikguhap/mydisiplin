@@ -233,7 +233,7 @@ dl.dt dt:nth-last-of-type(1),dl.dt dd:last-child{border-bottom:0}
 <script>
 (function(){
 "use strict";
-var VERSI='1.0.7';
+var VERSI='1.0.8';
 var $=function(s){return document.querySelector(s)};
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
@@ -268,13 +268,13 @@ function sibuk(m){if(m===false){$('#busy').hidden=true;return}$('#busyTeks').tex
 $('#fLog').addEventListener('submit',function(e){
   e.preventDefault();var b=$('#lBtn');b.disabled=true;$('#lErr').hidden=true;
   panggil('log_masuk',$('#lId').value,$('#lPw').value).then(function(r){
-    S.token=r.token;S.profil=r.profil;ls('md-token',r.token);ls('md-profil',JSON.stringify(r.profil));$('#lPw').value='';
+    S.token=r.token;S.profil=r.profil;ls('md-token',r.token);ls('md-aktif',String(Date.now()));ls('md-profil',JSON.stringify(r.profil));$('#lPw').value='';
     mula(true);
   }).catch(function(err){$('#lErr').textContent=err.message;$('#lErr').hidden=false}).then(function(){b.disabled=false});
 });
 function logKeluar(senyap){
   if(S.token&&!senyap)panggil('log_keluar',S.token).catch(function(){});
-  S.token=null;S.profil=null;S.lap=null;S.ruj=null;ls('md-token',null);ls('md-profil',null);ls('md-lap',null);ls('md-ruj',null);thumbs={};if('caches' in window)caches.delete('md-thumb').catch(function(){});
+  S.token=null;S.profil=null;S.lap=null;S.ruj=null;ls('md-token',null);ls('md-profil',null);ls('md-lap',null);ls('md-ruj',null);ls('md-aktif',null);thumbs={};if('caches' in window)caches.delete('md-thumb').catch(function(){});
   $('#app').hidden=true;$('#log').hidden=false;
 }
 
@@ -839,7 +839,38 @@ function mula(baru){
     S.profil=p;ls('md-profil',JSON.stringify(p));if(ubah)route();
   }).catch(function(e){if(S.token&&!ada)route()});
 }
-mula(false);
+/* Log keluar automatik selepas 30 minit tidak digunakan, supaya data murid tidak kekal dalam telefon. */
+var HAD_SEGGANG=30*60*1000,sedangTamat=false;
+function seggangTamat(){
+  if(sedangTamat)return true;
+  if(!S.token)return false;
+  var t=+ls('md-aktif');
+  if(!t||Date.now()-t<=HAD_SEGGANG)return false;
+  sedangTamat=true;
+  var token=S.token,siap=false;
+  var muat=function(){if(siap)return;siap=true;location.reload()};
+  var batal=panggil('log_keluar',token).catch(function(){});
+  logKeluar(true);
+  $('#log').hidden=true;
+  try{sessionStorage.setItem('md-seggang','1')}catch(e){}
+  var buang='caches' in window?caches.delete('md-thumb').catch(function(){}):Promise.resolve();
+  Promise.all([batal,buang]).then(muat);setTimeout(muat,3000);
+  return true;
+}
+var tandaAkhir=0;
+function adaAktiviti(e){
+  if(seggangTamat()){if(e&&e.cancelable&&e.type!=='scroll'){e.preventDefault();e.stopPropagation()}return}
+  if(S.token&&Date.now()-tandaAkhir>5000){tandaAkhir=Date.now();ls('md-aktif',String(tandaAkhir))}
+}
+['pointerdown','keydown','input','click','scroll'].forEach(function(j){window.addEventListener(j,adaAktiviti,{capture:true,passive:false})});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)seggangTamat()});
+window.addEventListener('pageshow',function(){seggangTamat()});
+setInterval(seggangTamat,30000);
+if(!seggangTamat()){
+  if(S.token&&!ls('md-aktif'))ls('md-aktif',String(Date.now()));
+  mula(false);
+  try{if(sessionStorage.getItem('md-seggang')){sessionStorage.removeItem('md-seggang');toast('Log keluar automatik selepas 30 minit tidak digunakan.')}}catch(e){}
+}
 
 if('serviceWorker' in navigator){window.addEventListener('load',function(){
   navigator.serviceWorker.register('sw.js').then(function(r){r.update().catch(function(){})}).catch(function(){});
