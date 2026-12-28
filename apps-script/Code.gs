@@ -1,7 +1,7 @@
 /**
  * MyDisiplin – pelayan (Google Apps Script)
  * Laporan kes disiplin murid SMK Bugaya II Semporna
- * Versi 1.0.11 · Oleh Cikgu Henry Able Padtong
+ * Versi 1.0.12 · Oleh Cikgu Henry Able Padtong
  *
  * Serasi dengan AppSheet MYDISIPLIN26: menulis ke helaian LAPORAN yang sama,
  * ID 8 aksara, TARIKH sebagai tarikh, gambar dalam folder LAPORAN_Images aplikasi AppSheet.
@@ -10,7 +10,7 @@
 var KONFIG = {
   NAMA_SEKOLAH: 'SMK Bugaya II Semporna',
   NAMA_SISTEM: 'MyDisiplin',
-  VERSI: '1.0.11',
+  VERSI: '1.0.12',
   // Cache pelayan (saat). Data LAPORAN juga dibatalkan serta-merta apabila laporan dihantar/diubah/dipadam
   // atau Sheet disunting dengan tangan. Suntingan melalui AppSheet kelihatan selepas tempoh ini (atau butang Muat semula).
   CACHE_LAPORAN_SAAT: 600,
@@ -477,10 +477,19 @@ function failIkutLaluan_(laluan) {
 function dataUrl_(blob) {
   return 'data:' + blob.getContentType() + ';base64,' + Utilities.base64Encode(blob.getBytes());
 }
+/** Benar hanya jika laluan direkodkan dalam lajur gambar/dokumen helaian LAPORAN. */
+function lampiranLaporan_(laluan) {
+  var sh = helaian_(HELAIAN.LAPORAN), h = tajuk_(sh);
+  var lajur = Object.keys(MEDAN_FAIL).map(function (k) { return h.indexOf(MEDAN_FAIL[k]) + 1; });
+  return sh.createTextFinder(laluan).matchCase(true).findAll().some(function (sel) {
+    return sel.getRow() > 1 && lajur.indexOf(sel.getColumn()) >= 0 && teks_(sel.getValue()) === laluan;
+  });
+}
 function gambar(token, laluan, kecil) {
   sesi_(token);
   laluan = String(laluan || '');
   if (laluan.indexOf('..') >= 0) throw new Error('Laluan tidak sah.');
+  if (!laluan || !lampiranLaporan_(laluan)) return '';
   var kunci = kecil ? 'th_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, laluan)) : '';
   if (kunci) { var ada = cacheBaca_(kunci); if (ada) return ada; }
   var f = failIkutLaluan_(laluan);
